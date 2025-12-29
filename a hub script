@@ -1,0 +1,196 @@
+local player = game.Players.LocalPlayer
+local runService = game:GetService("RunService")
+local userInputService = game:GetService("UserInputService")
+local lighting = game:GetService("Lighting")
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "AzamHub_Resizable_Final"
+screenGui.Parent = player:WaitForChild("PlayerGui")
+screenGui.ResetOnSpawn = false
+
+-- --- 1. THE TOGGLE ICON (Draggable) ---
+local toggleIcon = Instance.new("TextButton")
+toggleIcon.Size = UDim2.new(0, 50, 0, 50)
+toggleIcon.Position = UDim2.new(0, 20, 0.5, -25)
+toggleIcon.BackgroundColor3 = Color3.fromRGB(15, 0, 30)
+toggleIcon.Text = "A"
+toggleIcon.TextColor3 = Color3.new(1, 1, 1)
+toggleIcon.Font = Enum.Font.GothamBold
+toggleIcon.TextSize = 24
+toggleIcon.ZIndex = 20
+toggleIcon.Parent = screenGui
+Instance.new("UICorner", toggleIcon).CornerRadius = UDim.new(1, 0)
+Instance.new("UIStroke", toggleIcon).Color = Color3.fromRGB(130, 50, 255)
+
+-- --- 2. THE MAIN HUB (Resizable) ---
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 300, 0, 460)
+mainFrame.Position = UDim2.new(0.5, -150, 0.5, -230)
+mainFrame.BackgroundColor3 = Color3.fromRGB(20, 5, 35)
+mainFrame.Active = true
+mainFrame.Draggable = true 
+mainFrame.ClipsDescendants = true
+mainFrame.Visible = true
+mainFrame.Parent = screenGui
+
+Instance.new("UICorner", mainFrame).CornerRadius = UDim.new(0, 20)
+Instance.new("UIStroke", mainFrame).Color = Color3.fromRGB(130, 50, 255)
+
+-- Resizing Handle
+local resizeHandle = Instance.new("Frame")
+resizeHandle.Size = UDim2.new(0, 20, 0, 20)
+resizeHandle.Position = UDim2.new(1, -20, 1, -20)
+resizeHandle.BackgroundTransparency = 1
+resizeHandle.ZIndex = 10
+resizeHandle.Parent = mainFrame
+
+local resizeIcon = Instance.new("TextLabel")
+resizeIcon.Size = UDim2.new(1, 0, 1, 0)
+resizeIcon.Text = "◢"
+resizeIcon.TextColor3 = Color3.fromRGB(130, 50, 255)
+resizeIcon.BackgroundTransparency = 1
+resizeIcon.TextSize = 15
+resizeIcon.Parent = resizeHandle
+
+-- Animated Gradient
+local gradient = Instance.new("UIGradient")
+gradient.Rotation = 45
+gradient.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 5, 35)),
+	ColorSequenceKeypoint.new(0.45, Color3.fromRGB(20, 5, 35)),
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(45, 10, 80)),
+	ColorSequenceKeypoint.new(0.55, Color3.fromRGB(20, 5, 35)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 5, 35))
+})
+gradient.Parent = mainFrame
+
+-- --- UI LAYOUT ---
+local uiList = Instance.new("UIListLayout")
+uiList.Parent = mainFrame
+uiList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+uiList.Padding = UDim.new(0, 8)
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 50)
+title.BackgroundTransparency = 1
+title.Text = "AZAM HUB"
+title.TextColor3 = Color3.new(1, 1, 1)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 26
+title.Parent = mainFrame
+
+local function createBtn(name)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(0.85, 0, 0, 40)
+	btn.BackgroundColor3 = Color3.fromRGB(200, 40, 40)
+	btn.Text = name .. ": OFF"
+	btn.Font = Enum.Font.GothamBold
+	btn.TextColor3 = Color3.new(1, 1, 1)
+	btn.Parent = mainFrame
+	Instance.new("UICorner", btn)
+	return btn
+end
+
+local ragdollBtn = createBtn("Anti Ragdoll")
+local speedBtn = createBtn("Speed Hack")
+
+local speedInput = Instance.new("TextBox")
+speedInput.Size = UDim2.new(0.85, 0, 0, 30)
+speedInput.BackgroundColor3 = Color3.fromRGB(30, 30, 50)
+speedInput.Text = "50"
+speedInput.TextColor3 = Color3.new(1, 1, 1)
+speedInput.Parent = mainFrame
+Instance.new("UICorner", speedInput)
+
+local flyBtn = createBtn("Fly Mode")
+local noclipBtn = createBtn("Noclip")
+local infJumpBtn = createBtn("Infinite Jump")
+local visionBtn = createBtn("Vision Boost")
+
+-- --- LOGIC ---
+local ragdollOn, speedOn, flyOn, noclipOn, infJumpOn, visionOn = false, false, false, false, false, false
+local customSpeed = 50
+local originalBrightness = lighting.Brightness
+local originalAmbient = lighting.Ambient
+
+-- Resize Logic
+local resizing = false
+resizeHandle.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then resizing = true end
+end)
+userInputService.InputChanged:Connect(function(input)
+	if resizing and input.UserInputType == Enum.UserInputType.MouseMovement then
+		local mousePos = userInputService:GetMouseLocation()
+		local newSizeX = mousePos.X - mainFrame.AbsolutePosition.X
+		local newSizeY = (mousePos.Y - 36) - mainFrame.AbsolutePosition.Y
+		mainFrame.Size = UDim2.new(0, math.max(200, newSizeX), 0, math.max(150, newSizeY))
+	end
+end)
+userInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then resizing = false end
+end)
+
+-- Keybind and Toggles
+userInputService.InputBegan:Connect(function(input, processed)
+	if not processed and input.KeyCode == Enum.KeyCode.P then mainFrame.Visible = not mainFrame.Visible end
+	if not processed and input.KeyCode == Enum.KeyCode.Space and infJumpOn then
+		player.Character:FindFirstChildOfClass("Humanoid"):ChangeState(Enum.HumanoidStateType.Jumping)
+	end
+end)
+
+toggleIcon.MouseButton1Click:Connect(function() mainFrame.Visible = not mainFrame.Visible end)
+
+local function updateBtnUI(btn, state, name)
+	btn.Text = state and name .. ": ON" or name .. ": OFF"
+	btn.BackgroundColor3 = state and Color3.fromRGB(40, 200, 100) or Color3.fromRGB(200, 40, 40)
+end
+
+ragdollBtn.MouseButton1Click:Connect(function() ragdollOn = not ragdollOn updateBtnUI(ragdollBtn, ragdollOn, "Anti Ragdoll") end)
+speedBtn.MouseButton1Click:Connect(function() speedOn = not speedOn updateBtnUI(speedBtn, speedOn, "Speed Hack") end)
+flyBtn.MouseButton1Click:Connect(function() flyOn = not flyOn updateBtnUI(flyBtn, flyOn, "Fly Mode") end)
+noclipBtn.MouseButton1Click:Connect(function() noclipOn = not noclipOn updateBtnUI(noclipBtn, noclipOn, "Noclip") end)
+infJumpBtn.MouseButton1Click:Connect(function() infJumpOn = not infJumpOn updateBtnUI(infJumpBtn, infJumpOn, "Infinite Jump") end)
+visionBtn.MouseButton1Click:Connect(function() 
+    visionOn = not visionOn 
+    updateBtnUI(visionBtn, visionOn, "Vision Boost")
+    if not visionOn then 
+        lighting.Brightness = originalBrightness 
+        lighting.Ambient = originalAmbient
+        lighting.GlobalShadows = true
+    end
+end)
+
+speedInput.FocusLost:Connect(function() customSpeed = tonumber(speedInput.Text) or 50 end)
+
+-- Render Loop
+runService.RenderStepped:Connect(function(dt)
+	gradient.Offset = Vector2.new(gradient.Offset.X + (0.5 * dt), 0)
+	if gradient.Offset.X >= 1 then gradient.Offset = Vector2.new(-1, 0) end
+
+	local char = player.Character
+	if not char then return end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local root = char:FindFirstChild("HumanoidRootPart")
+	if not (hum and root) then return end
+
+	if speedOn and not flyOn then hum.WalkSpeed = customSpeed elseif not flyOn then hum.WalkSpeed = 16 end
+	if ragdollOn then hum:ChangeState(Enum.HumanoidStateType.GettingUp) root.AssemblyAngularVelocity = Vector3.zero end
+	
+    if flyOn then
+		hum.PlatformStand = true
+		local camCF = workspace.CurrentCamera.CFrame
+		local moveDir = hum.MoveDirection
+		local flyVec = (camCF.LookVector * moveDir.Z) + (camCF.RightVector * moveDir.X)
+		root.AssemblyLinearVelocity = flyVec.Magnitude > 0 and flyVec.Unit * customSpeed or Vector3.zero
+	else hum.PlatformStand = false end
+
+	if noclipOn then
+		for _, part in pairs(char:GetDescendants()) do if part:IsA("BasePart") then part.CanCollide = false end end
+	end
+
+    if visionOn then
+        lighting.Ambient = Color3.fromRGB(255, 255, 255)
+        lighting.Brightness = 2
+        lighting.GlobalShadows = false
+    end
+end)
